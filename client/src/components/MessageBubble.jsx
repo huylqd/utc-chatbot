@@ -2,7 +2,7 @@
 import React from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { FiUser, FiAlertCircle } from "react-icons/fi";
+import { FiUser, FiAlertCircle, FiFileText } from "react-icons/fi";
 import { MESSAGE_SENDERS } from "../utils/constants";
 import RateLimitMessage from "./RateLimitMessage";
 import "./ChatArea.css";
@@ -22,6 +22,37 @@ const MessageBubble = ({ message }) => {
 
   // Get the message text - handle both 'text' and 'content' properties
   const messageText = message.text || message.content || "";
+  const rawSources = message.sources || message.metadata?.sources || [];
+
+  const getReadableTitle = (source, index) => {
+    if (typeof source === "string") return `Nguồn ${index + 1}`;
+    const rawTitle =
+      source.title || source.filename || source.name || source.path || `Nguồn ${index + 1}`;
+    return String(rawTitle)
+      .replace(/\.[^/.]+$/, "")
+      .replace(/[_-]+/g, " ")
+      .trim();
+  };
+
+  const getSourceMeta = (source) => {
+    if (typeof source === "string") return "Tài liệu tham khảo";
+    const parts = [
+      source.department,
+      source.type ? String(source.type).toUpperCase() : "",
+    ].filter(Boolean);
+    return parts.join(" · ") || "Tài liệu tham khảo";
+  };
+
+  const getSourceExcerpt = (source) => {
+    if (typeof source === "string") {
+      return source.replace(/\s+/g, " ").trim();
+    }
+    return (source.excerpt || source.preview || "").replace(/\s+/g, " ").trim();
+  };
+
+  const normalizedSources = Array.isArray(rawSources)
+    ? rawSources.filter(Boolean).slice(0, 5)
+    : [];
 
   const convertPipeRowsToMarkdownTables = (rawText) => {
     if (!rawText || typeof rawText !== "string") return rawText;
@@ -305,6 +336,37 @@ const MessageBubble = ({ message }) => {
                   </div>
                 );
               })}
+            </div>
+          )}
+
+          {!isUser && normalizedSources.length > 0 && (
+            <div className="message-sources">
+              <div className="message-sources-title">Nguồn tài liệu</div>
+              <div className="message-sources-list">
+                {normalizedSources.map((source, idx) => {
+                  const excerpt = getSourceExcerpt(source);
+                  return (
+                    <div key={idx} className="message-source-card">
+                      <div className="message-source-icon">
+                        <FiFileText className="w-4 h-4" />
+                      </div>
+                      <div className="message-source-body">
+                        <div className="message-source-name">
+                          {getReadableTitle(source, idx)}
+                        </div>
+                        <div className="message-source-meta">
+                          {getSourceMeta(source)}
+                        </div>
+                        {excerpt && (
+                          <div className="message-source-excerpt">
+                            {excerpt}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
           )}
 

@@ -105,6 +105,7 @@ function ChatApp() {
               role: msg.role,
               timestamp: msg.timestamp,
               attachments: msg.attachments || [], // Include attachments
+              sources: msg.sources || [],
             }));
             setMessages(formattedMessages);
           }
@@ -133,18 +134,19 @@ function ChatApp() {
     setIsLoading(true);
 
     try {
-      const response = await chatService.sendMessage(conversationId, message, {
-        user_id: user.id,
-        student_code: user.studentCode,
-        department: selectedFolder,
-      });
+      const response = await chatService.sendMessage(
+        conversationId,
+        message,
+        selectedFolder === "all" ? null : selectedFolder,
+      );
 
       if (response.success) {
         const botMessage = {
           id: uuidv4(),
-          content: response.reply,
+          content: response.message?.content || response.reply || "",
           role: "assistant",
           timestamp: new Date().toISOString(),
+          sources: response.message?.sources || [],
         };
         setMessages((prev) => [...prev, botMessage]);
       } else {

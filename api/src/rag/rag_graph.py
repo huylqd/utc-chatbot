@@ -246,6 +246,7 @@
 
 import logging
 import os
+import re
 import unicodedata
 from pathlib import Path
 from typing import Literal, Dict, Any
@@ -274,6 +275,57 @@ _RETRIEVER_CACHE = None
 class GradeDocuments(BaseModel):
     """Grade documents using a binary score for relevance check."""
     binary_score: str = Field(description="Relevance score: 'yes' if relevant, or 'no' if not relevant")
+
+
+def _clean_source_title(value: str) -> str:
+    title = os.path.splitext(os.path.basename(value or ""))[0]
+    title = re.sub(r"[_-]+", " ", title).strip()
+    return title or "Tai lieu"
+
+
+def _clean_excerpt(content: str, max_length: int = 280) -> str:
+    text = re.sub(r"\[Tài liệu[^\]]*\]", "", content or "", flags=re.IGNORECASE)
+    text = re.sub(r"\s+", " ", text).strip()
+    if len(text) <= max_length:
+        return text
+    return text[:max_length].rsplit(" ", 1)[0].strip() + "..."
+
+
+def format_document_sources(docs, limit: int = 5):
+    sources = []
+    seen = set()
+
+    for index, doc in enumerate(docs or []):
+        content = getattr(doc, "page_content", str(doc))
+        metadata = getattr(doc, "metadata", {}) or {}
+
+        source_path = (
+            metadata.get("source_path")
+            or metadata.get("full_path")
+            or metadata.get("source")
+            or metadata.get("filename")
+            or ""
+        )
+        filename = metadata.get("filename") or os.path.basename(source_path) or f"source-{index + 1}"
+        key = (source_path or filename, metadata.get("chunk_index"))
+        if key in seen:
+            continue
+        seen.add(key)
+
+        sources.append({
+            "title": _clean_source_title(filename),
+            "filename": filename,
+            "path": source_path,
+            "department": metadata.get("department_vn") or metadata.get("department") or metadata.get("query_department") or "",
+            "type": (metadata.get("file_extension") or os.path.splitext(filename)[1] or "").lstrip("."),
+            "chunk_index": metadata.get("chunk_index"),
+            "excerpt": _clean_excerpt(content),
+        })
+
+        if len(sources) >= limit:
+            break
+
+    return sources
 
 
 # Helper function for score_tool.py to use
@@ -326,7 +378,7 @@ async def process_kma_query(query: str, retriever=None, llm=None) -> Dict[str, A
     response = llm.invoke([{"role": "user", "content": prompt}])
 
     # Return the answer and sources
-    return {"answer": response.content, "sources": [doc.page_content for doc in docs[:3]]  # Return top 3 sources
+    return {"answer": response.content, "sources": format_document_sources(docs, limit=3)
     }
 
 
@@ -519,7 +571,7 @@ def process_kma_query_sync(query: str, retriever=None, llm=None, department_filt
         logger.error("❌ Empty response from LLM!")
         return {
             "answer": "Xin lỗi, không thể tạo câu trả lời từ thông tin tìm được.",
-            "sources": [doc.page_content for doc in docs[:3]],
+            "sources": format_document_sources(docs, limit=3),
             "retrieval_method": retrieval_method,
             "department_decision": getattr(locals(), 'decision', None)
         }
@@ -527,7 +579,7 @@ def process_kma_query_sync(query: str, retriever=None, llm=None, department_filt
     # Return the enhanced answer and metadata
     result = {
         "answer": response_content,
-        "sources": [doc.page_content for doc in docs[:3]],
+        "sources": format_document_sources(docs, limit=5),
         "retrieval_method": retrieval_method
     }
     
@@ -587,7 +639,7 @@ Trả lời:"""
     
     return {
         "answer": response.content, 
-        "sources": [doc.page_content for doc in docs[:3]],
+        "sources": format_document_sources(docs, limit=3),
         "source_type": "uploaded_file"
     }
 

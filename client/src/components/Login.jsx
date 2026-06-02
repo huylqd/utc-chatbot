@@ -35,12 +35,10 @@ const GitHubIcon = () => (
 const Login = ({
   onLogin,
   adminMode = false,
-  initialMode,
   onBackToLanding,
 }) => {
-  const [isLoginMode, setIsLoginMode] = useState(
-    initialMode === "register" ? false : true
-  );
+  const allowSelfRegistration = false;
+  const [isLoginMode, setIsLoginMode] = useState(true);
   const [isAdminMode, setIsAdminMode] = useState(adminMode);
   const location = useLocation();
   const [formData, setFormData] = useState({
@@ -156,7 +154,7 @@ const Login = ({
   };
 
   const toggleMode = () => {
-    if (isAdminMode) return;
+    if (isAdminMode || !allowSelfRegistration) return;
     setIsLoginMode(!isLoginMode);
     setFormData({
       username: "",
@@ -210,7 +208,7 @@ const Login = ({
           </div>
 
           {/* Social Login — chỉ hiện khi không phải admin */}
-          {!isAdminMode && (
+          {!isAdminMode && allowSelfRegistration && (
             <>
               <div className="social-login-section">
                 <div className="social-btn-group">
@@ -346,7 +344,7 @@ const Login = ({
 
           {/* Form Switch */}
           <div className="form-switch">
-            {!isAdminMode && (
+            {!isAdminMode && allowSelfRegistration && (
               <p>
                 {isLoginMode
                   ? "Chưa có tài khoản?"
@@ -359,6 +357,9 @@ const Login = ({
                   {isLoginMode ? "Đăng ký ngay" : "Đăng nhập"}
                 </button>
               </p>
+            )}
+            {!isAdminMode && !allowSelfRegistration && (
+              <p>Tài khoản sinh viên được cấp bởi quản trị viên nhà trường.</p>
             )}
           </div>
 

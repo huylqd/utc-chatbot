@@ -206,6 +206,7 @@ function ChatApp() {
               sender: msg.isUser ? "user" : "bot",
               timestamp: new Date(msg.createdAt),
               attachments: msg.attachments || [], // Include attachments
+              sources: msg.sources || [],
             }));
             setMessages(formattedMessages);
           } else {
@@ -344,6 +345,7 @@ function ChatApp() {
             "Xin lỗi, tôi không hiểu câu hỏi của bạn.",
           sender: "bot",
           timestamp: response.message.createdAt || new Date().toISOString(),
+          sources: response.message.sources || [],
         };
         setMessages((prev) => [...prev, botMessage]);
         setError(null);

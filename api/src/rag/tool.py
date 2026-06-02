@@ -7,6 +7,7 @@ rules, policies, and any other uploaded documents in the data directory.
 
 import asyncio
 import logging
+from contextvars import ContextVar
 from typing import Optional
 from langchain_core.tools import tool
 from pydantic import BaseModel, Field
@@ -14,6 +15,24 @@ from pydantic import BaseModel, Field
 from .rag_graph import process_kma_query_sync
 
 logger = logging.getLogger(__name__)
+_last_rag_sources: ContextVar[list] = ContextVar("last_rag_sources", default=[])
+_last_rag_sources_global: list = []
+
+
+def get_last_rag_sources() -> list:
+    return _last_rag_sources.get() or _last_rag_sources_global or []
+
+
+def clear_last_rag_sources() -> None:
+    global _last_rag_sources_global
+    _last_rag_sources_global = []
+    _last_rag_sources.set([])
+
+
+def set_last_rag_sources(sources: list) -> None:
+    global _last_rag_sources_global
+    _last_rag_sources_global = sources or []
+    _last_rag_sources.set(_last_rag_sources_global)
 
 class KMARegulationInput(BaseModel):
     query: str = Field(description="The query to search for in documents")
@@ -73,6 +92,7 @@ def search_kma_regulations(query: str, department: str = None, user_role: str = 
         # Extract answer from result
         if isinstance(result, dict):
             answer = result.get('answer', '')
+            set_last_rag_sources(result.get('sources') or [])
             
             # Add department decision info if available
             if 'department_decision' in result and result['department_decision']:
@@ -89,10 +109,12 @@ def search_kma_regulations(query: str, department: str = None, user_role: str = 
             
             return answer
         else:
+            set_last_rag_sources([])
             return str(result)
         
     except Exception as e:
         logger.error(f"❌ Error in search_kma_regulations: {e}")
+        set_last_rag_sources([])
         import traceback
         logger.error(traceback.format_exc())
         return f"Xin lỗi, đã xảy ra lỗi khi tìm kiếm thông tin: {str(e)}"

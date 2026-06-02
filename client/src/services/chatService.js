@@ -3,21 +3,29 @@ import httpClient from "../utils/httpClient";
 
 const { API_ENDPOINTS } = constants;
 
+const getCurrentStudentCode = () => {
+  const userInfo = JSON.parse(localStorage.getItem("userInfo") || "{}");
+  return userInfo.student_code || userInfo.studentCode || "";
+};
+
+const buildChatHeaders = () => {
+  const headers = {
+    "Content-Type": "application/json",
+  };
+  const studentCode = getCurrentStudentCode();
+
+  if (studentCode) {
+    headers["student_code"] = studentCode;
+  }
+
+  return headers;
+};
+
 const chatService = {
   // Department-specific query
   queryDepartment: async (query, department) => {
     try {
-      // Get current user info for context
-      const userInfo = JSON.parse(localStorage.getItem("userInfo") || "{}");
-
-      const headers = {
-        "Content-Type": "application/json",
-      };
-
-      // Add student_code to header if available
-      if (userInfo.student_code) {
-        headers["student_code"] = userInfo.student_code;
-      }
+      const headers = buildChatHeaders();
 
       const response = await httpClient.post(
         `${API_ENDPOINTS.DEPARTMENT_QUERY}?department=${encodeURIComponent(department)}`,
@@ -35,6 +43,7 @@ const chatService = {
             content: response.data.content,
             isUser: false, // This is a bot response
             createdAt: response.data.created_at,
+            sources: response.data.sources || [],
           },
           department: department,
         };
@@ -200,13 +209,7 @@ const chatService = {
   // Quick chat without saving conversation
   sendQuickMessage: async (message, department = null) => {
     try {
-      const userInfo = JSON.parse(localStorage.getItem("userInfo") || "{}");
-      const headers = {
-        "Content-Type": "application/json",
-      };
-      if (userInfo.student_code) {
-        headers["student_code"] = userInfo.student_code;
-      }
+      const headers = buildChatHeaders();
 
       const response = await httpClient.post(
         API_ENDPOINTS.QUICK_CHAT,
@@ -225,6 +228,7 @@ const chatService = {
             content: response.data.content,
             isUser: response.data.is_user || false,
             createdAt: response.data.created_at,
+            sources: response.data.sources || [],
           },
           metadata: response.metadata || null,
         };
@@ -326,6 +330,7 @@ const chatService = {
             isUser: msg.is_user,
             createdAt: msg.created_at,
             attachments: msg.attachments || [],
+            sources: msg.sources || [],
           })),
         };
       } else {
@@ -351,28 +356,7 @@ const chatService = {
     try {
       console.log(conversationId, message, department, attachments);
 
-      // If specific department is selected, use department-specific query
-      if (department && department !== "default") {
-        console.log("Using department-specific query for:", department);
-        return await chatService.queryDepartment(
-          message,
-          department,
-          attachments,
-        );
-      }
-
-      // Otherwise use regular conversation messaging
-      // Get current user info for context
-      const userInfo = JSON.parse(localStorage.getItem("userInfo") || "{}");
-
-      const headers = {
-        "Content-Type": "application/json",
-      };
-
-      // Add student_code to header if available
-      if (userInfo.student_code) {
-        headers["student_code"] = userInfo.student_code;
-      }
+      const headers = buildChatHeaders();
 
       const requestBody = {
         content: message,
@@ -404,6 +388,7 @@ const chatService = {
             isUser: response.data.is_user,
             createdAt: response.data.created_at,
             attachments: response.data.attachments,
+            sources: response.data.sources || [],
           },
         };
       } else {

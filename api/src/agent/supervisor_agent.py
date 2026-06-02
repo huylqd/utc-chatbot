@@ -13,7 +13,7 @@ from .state import MyAgentState
 from src.llm.config import get_gemini_llm, get_llm
 from src.llm.model_manager import model_manager, ModelType
 from src.rag import create_rag_tool
-from src.score import get_student_scores, get_student_info, calculate_average_scores
+from src.rag.tool import get_last_rag_sources
 
 load_dotenv()
 
@@ -21,14 +21,10 @@ load_dotenv()
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(name)s - %(levelname)s - %(message)s')
 logger = logging.getLogger(__name__)
 
-# Define tools
-score_tool = get_student_scores
-student_info_tool = get_student_info
 rag_tool = create_rag_tool()
-calculator_tool = calculate_average_scores
 
 # Get all tools
-tools = [score_tool, student_info_tool, calculator_tool, rag_tool]
+tools = [rag_tool]
 
 # Load prompts
 prompts_dir = os.path.join(os.path.dirname(__file__), "prompts")
@@ -115,7 +111,19 @@ async def summarize_conversation(state: MyAgentState) -> MyAgentState:
         has_references = any(word in query.lower() for word in reference_words)
         return vietnamese_chars and not has_references
     
-    if is_vietnamese_and_standalone(latest_query):
+    def is_contextual_follow_up(query):
+        query_lower = query.lower().strip()
+        reference_words = [
+            "này", "kia", "đó", "đây", "trước", "sau", "ở trên", "vừa nói",
+            "thế", "vậy", "còn", "thì sao", "như vậy", "trường hợp đó",
+            "mức đó", "mức này", "cái đó", "cái này",
+            "nay", "do", "day", "truoc", "o tren", "vua noi",
+            "the", "vay", "con", "thi sao",
+        ]
+        short_question = len(query_lower.split()) <= 8 and ("?" in query_lower or "sao" in query_lower)
+        return short_question or any(word in query_lower for word in reference_words)
+
+    if is_vietnamese_and_standalone(latest_query) and not is_contextual_follow_up(latest_query):
         logger.info(f"🇻🇳 Skipping summarization for Vietnamese standalone query: {latest_query}")
         return state
 
@@ -245,8 +253,11 @@ async def call_model_no_human_loop(state: MyAgentState) -> MyAgentState:
                 logger.error("❌ Empty result from forced tool call!")
                 result = "Xin lỗi, tôi không tìm thấy thông tin phù hợp với câu hỏi của bạn."
             
-            # Create response message with result
-            response_message = AIMessage(content=result)
+            # Create response message with result and structured sources for the API/UI.
+            response_message = AIMessage(
+                content=result,
+                additional_kwargs={"sources": get_last_rag_sources()}
+            )
             logger.info(f"✅ Forced tool call successful, returning response")
             
             return {"messages": state['messages'] + [response_message]}

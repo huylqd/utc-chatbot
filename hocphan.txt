@@ -1,0 +1,53 @@
+STT	Mã lớp học phần	Tên lớp học phần	Số tín	Giảng viên	Kiểu học	Thời gian thực hiện	Người thực hiện	Học kỳ, đợt	Chương trình	Điểm quá trình
+1	BS0.601.4-1-1-24(N12)	Tiếng Anh B1-1-1-24(N12)	4		Học đi	14/08/2024 17:02:23	ntbinh	2024_2025_1,1	Công nghệ thông tin	
+2	BS0.601.4-1-1-24(N12.BT1)	Tiếng Anh B1-1-1-24(N12.BT1)	4		Học đi	14/08/2024 17:02:23	ntbinh	2024_2025_1,1	Công nghệ thông tin	
+3	PS0.006.3-1-1-24(N02.BT1)	Lý luận chính trị 1-1-1-24(N02.BT1)	3		Học đi	14/08/2024 17:01:22	ntbinh	2024_2025_1,1	Công nghệ thông tin	
+4	DE0.005.2-1-1-24(N02)	Giáo dục QP-AN-LT1-1-1-24(N02)	2		Học đi	14/08/2024 17:00:10	ntbinh	2024_2025_1,1	Công nghệ thông tin	
+5	DE0.005.2-1-1-24(N02.BT1)	Giáo dục QP-AN-LT1-1-1-24(N02.BT1)	2		Học đi	14/08/2024 17:00:10	ntbinh	2024_2025_1,1	Công nghệ thông tin	
+6	BS0.102.2-1-1-24(N02)	Đại số tuyến tính-1-1-24(N02)	2		Học đi	14/08/2024 16:59:36	ntbinh	2024_2025_1,1	Công nghệ thông tin	
+7	PS0.006.3-1-1-24(N02)	Lý luận chính trị 1-1-1-24(N02)	3		Học đi	14/08/2024 17:01:22	ntbinh	2024_2025_1,1	Công nghệ thông tin	
+8	BS0.003.2-1-1-24(N06)	Giải tích-1-1-24(N06)	2		Học đi	14/08/2024 16:59:51	ntbinh	2024_2025_1,1	Công nghệ thông tin	
+9	DE0.006.2-1-1-24(N02)	Giáo dục QP-AN-LT2-1-1-24(N02)	2		Học đi	14/08/2024 17:00:56	ntbinh	2024_2025_1,1	Công nghệ thông tin	
+10	DE0.006.2-1-1-24(N02.TH1)	Giáo dục QP-AN-LT2-1-1-24(N02.TH1)	2		Học đi	14/08/2024 17:00:56	ntbinh	2024_2025_1,1	Công nghệ thông tin	
+11	PS0.007.3-1-1-24(N02.BT1)	Lý luận chính trị 2-1-1-24(N02.BT1)	3		Học đi	14/08/2024 17:01:53	ntbinh	2024_2025_1,1	Công nghệ thông tin	
+12	PS0.007.3-1-1-24(N02)	Lý luận chính trị 2-1-1-24(N02)	3		Học đi	14/08/2024 17:01:53	ntbinh	2024_2025_1,1	Công nghệ thông tin	
+13	BS0.003.2-1-1-24(N06.BT1)	Giải tích-1-1-24(N06.BT1)	2		Học đi	14/08/2024 16:59:51	ntbinh	2024_2025_1,1	Công nghệ thông tin	
+14	BS0.102.2-1-1-24(N02.BT1)	Đại số tuyến tính-1-1-24(N02.BT1)	2		Học đi	14/08/2024 16:59:36	ntbinh	2024_2025_1,1	Công nghệ thông tin	
+15	IT1.221.3-1-2-24(N08)	Phân tích thiết kế hướng đối tượng-1-2-24(N08)	3		Học đi	13/02/2025 11:07:53	ntbinh	2024_2025_2,1	Công nghệ thông tin	
+16	IT1.221.3-1-2-24(N08.BT1)	Phân tích thiết kế hướng đối tượng-1-2-24(N08.BT1)	3		Học đi	13/02/2025 11:07:53	ntbinh	2024_2025_2,1	Công nghệ thông tin	
+17	IT1.221.3-1-2-24(N08.TH1)	Phân tích thiết kế hướng đối tượng-1-2-24(N08.TH1)	3		Học đi	13/02/2025 11:07:53	ntbinh	2024_2025_2,1	Công nghệ thông tin	
+18	IT1.103.3-1-2-24(N13)	Kỹ thuật lập trình-1-2-24(N13)	3		Học đi	13/02/2025 11:07:16	ntbinh	2024_2025_2,1	Công nghệ thông tin	
+19	IT1.111.3-1-2-24(N10)	Phân tích thiết kế thuật toán-1-2-24(N10)	3		Học đi	13/02/2025 11:08:09	ntbinh	2024_2025_2,1	Công nghệ thông tin	
+20	IT1.111.3-1-2-24(N10.TH1)	Phân tích thiết kế thuật toán-1-2-24(N10.TH1)	3		Học đi	13/02/2025 11:08:09	ntbinh	2024_2025_2,1	Công nghệ thông tin	
+21	IT1.113.3-1-2-24(N11.TH1)	Công nghệ Java-1-2-24(N11.TH1)	3		Học đi	13/02/2025 11:06:41	ntbinh	2024_2025_2,1	Công nghệ thông tin	
+22	IT1.113.3-1-2-24(N11)	Công nghệ Java-1-2-24(N11)	3		Học đi	13/02/2025 11:06:41	ntbinh	2024_2025_2,1	Công nghệ thông tin	
+23	IT1.113.3-1-2-24(N11.BT1)	Công nghệ Java-1-2-24(N11.BT1)	3		Học đi	13/02/2025 11:06:41	ntbinh	2024_2025_2,1	Công nghệ thông tin	
+24	IT1.224.2-1-2-24(N02.BT1)	Hệ quản trị cơ sở dữ liệu Oracle-1-2-24(N02.BT1)	2		Học đi	13/02/2025 11:06:58	ntbinh	2024_2025_2,1	Công nghệ thông tin	
+25	IT1.224.2-1-2-24(N02.TH1)	Hệ quản trị cơ sở dữ liệu Oracle-1-2-24(N02.TH1)	2		Học đi	13/02/2025 11:06:58	ntbinh	2024_2025_2,1	Công nghệ thông tin	
+26	IT1.224.2-1-2-24(N02)	Hệ quản trị cơ sở dữ liệu Oracle-1-2-24(N02)	2		Học đi	13/02/2025 11:06:58	ntbinh	2024_2025_2,1	Công nghệ thông tin	
+27	IT1.105.3-1-2-24(N02.BT1)	Toán rời rạc-1-2-24(N02.BT1)	3		Học đi	13/02/2025 11:08:25	ntbinh	2024_2025_2,1	Công nghệ thông tin	
+28	IT1.105.3-1-2-24(N02)	Toán rời rạc-1-2-24(N02)	3		Học đi	13/02/2025 11:08:25	ntbinh	2024_2025_2,1	Công nghệ thông tin	
+29	IT1.112.3-1-2-24(N09.BT1)	Nguyên lý hệ điều hành-1-2-24(N09.BT1)	3		Học đi	13/02/2025 11:07:33	ntbinh	2024_2025_2,1	Công nghệ thông tin	
+30	IT1.112.3-1-2-24(N09)	Nguyên lý hệ điều hành-1-2-24(N09)	3		Học đi	13/02/2025 11:07:33	ntbinh	2024_2025_2,1	Công nghệ thông tin	
+31	IT1.111.3-1-2-24(N10.BT1)	Phân tích thiết kế thuật toán-1-2-24(N10.BT1)	3		Học đi	13/02/2025 11:08:09	ntbinh	2024_2025_2,1	Công nghệ thông tin	
+32	IT1.103.3-1-2-24(N13.BT1)	Kỹ thuật lập trình-1-2-24(N13.BT1)	3		Học đi	13/02/2025 11:07:16	ntbinh	2024_2025_2,1	Công nghệ thông tin	
+33	IT1.103.3-1-2-24(N13.TH1)	Kỹ thuật lập trình-1-2-24(N13.TH1)	3		Học đi	13/02/2025 11:07:16	ntbinh	2024_2025_2,1	Công nghệ thông tin	
+34	IT1.222.3-1-1-25(N03.BT1)	An toàn và bảo mật thông tin-1-1-25(N03.BT1)	3		Học đi	21/08/2025 17:42:01	ntbinh	2025_2026_1,1	Công nghệ thông tin	
+35	IT1.217.3-1-1-25(N10)	Lập trình Web-1-1-25(N10)	3		Học đi	21/08/2025 17:42:42	ntbinh	2025_2026_1,1	Công nghệ thông tin	
+36	IT1.225.3-1-1-25(N02.BT1)	Công nghệ phần mềm-1-1-25(N02.BT1)	3		Học đi	21/08/2025 17:42:13	ntbinh	2025_2026_1,1	Công nghệ thông tin	
+37	IT1.222.3-1-1-25(N03)	An toàn và bảo mật thông tin-1-1-25(N03)	3		Học đi	21/08/2025 17:42:01	ntbinh	2025_2026_1,1	Công nghệ thông tin	
+38	IT1.234.3-1-1-25(N03.TH1)	Kiểm thử phần mềm-1-1-25(N03.TH1)	3		Học đi	21/08/2025 17:42:32	ntbinh	2025_2026_1,1	Công nghệ thông tin	
+39	IT1.234.3-1-1-25(N03.BT1)	Kiểm thử phần mềm-1-1-25(N03.BT1)	3		Học đi	21/08/2025 17:42:32	ntbinh	2025_2026_1,1	Công nghệ thông tin	
+40	IT1.234.3-1-1-25(N03)	Kiểm thử phần mềm-1-1-25(N03)	3		Học đi	21/08/2025 17:42:32	ntbinh	2025_2026_1,1	Công nghệ thông tin	
+41	IT1.220.3-1-1-25(N02.BT1)	Trí tuệ nhân tạo-1-1-25(N02.BT1)	3		Học đi	21/08/2025 17:42:53	ntbinh	2025_2026_1,1	Công nghệ thông tin	
+42	IT1.220.3-1-1-25(N02.TH1)	Trí tuệ nhân tạo-1-1-25(N02.TH1)	3		Học đi	21/08/2025 17:42:53	ntbinh	2025_2026_1,1	Công nghệ thông tin	
+43	IT1.225.3-1-1-25(N02)	Công nghệ phần mềm-1-1-25(N02)	3		Học đi	21/08/2025 17:42:13	ntbinh	2025_2026_1,1	Công nghệ thông tin	
+44	IT1.220.3-1-1-25(N02)	Trí tuệ nhân tạo-1-1-25(N02)	3		Học đi	21/08/2025 17:42:53	ntbinh	2025_2026_1,1	Công nghệ thông tin	
+45	IT1.222.3-1-1-25(N03.TH1)	An toàn và bảo mật thông tin-1-1-25(N03.TH1)	3		Học đi	21/08/2025 17:42:01	ntbinh	2025_2026_1,1	Công nghệ thông tin	
+46	IT1.225.3-1-1-25(N02.TH1)	Công nghệ phần mềm-1-1-25(N02.TH1)	3		Học đi	21/08/2025 17:42:13	ntbinh	2025_2026_1,1	Công nghệ thông tin	
+47	IT1.217.3-1-1-25(N10.TH1)	Lập trình Web-1-1-25(N10.TH1)	3		Học đi	21/08/2025 17:42:42	ntbinh	2025_2026_1,1	Công nghệ thông tin	
+48	IT1.217.3-1-1-25(N10.BT1)	Lập trình Web-1-1-25(N10.BT1)	3		Học đi	21/08/2025 17:42:42	ntbinh	2025_2026_1,1	Công nghệ thông tin	
+49	IT1.231.3-1-1-25(N11)	Khai phá dữ liệu-1-1-25(N11)	3		Học đi	21/08/2025 17:42:23	ntbinh	2025_2026_1,1	Công nghệ thông tin	
+50	IT1.231.3-1-1-25(N11.BT1)	Khai phá dữ liệu-1-1-25(N11.BT1)	3		Học đi	21/08/2025 17:42:23	ntbinh	2025_2026_1,1	Công nghệ thông tin	
+51	IT1.231.3-1-1-25(N11.TH1)	Khai phá dữ liệu-1-1-25(N11.TH1)	3		Học đi	21/08/2025 17:42:23	ntbinh	2025_2026_1,1	Công nghệ thông tin	
+52	IT1.242.3-1-2-25(N105)	Thực tập tốt nghiệp-1-2-25(N105).TT	3		Học đi	15/01/2026 10:54:15	ntbinh	2025_2026_2,1	Công nghệ thông tin	

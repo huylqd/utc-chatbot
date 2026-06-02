@@ -234,10 +234,15 @@ Nội dung:
         
         try:
             response = self.llm.invoke(prompt)
-            summary = response.text
+            if hasattr(response, "content"):
+                summary = response.content
+            elif hasattr(response, "text"):
+                summary = response.text() if callable(response.text) else response.text
+            else:
+                summary = str(response)
             if isinstance(summary, list):
                 summary = " ".join(map(str, summary)) # Chuyển list thành string trước khi strip
-                summary = summary.strip()
+            summary = str(summary).strip()
             logger.info(f"✅ Generated LLM summary for Community {community_id}: {summary[:100]}...")
             return summary
         except Exception as e:

@@ -10,6 +10,7 @@ from ..db.mongodb import MongoDB, mongodb
 from ..models.user import UserCreate, UserResponse, UserLogin
 from ..models.responses import BaseResponse
 from ..auth.dependencies import require_auth
+from src.score.database import Database
 import os
 from dotenv import load_dotenv
 logging.basicConfig(level=logging.INFO)
@@ -39,6 +40,36 @@ def verify_password(password: str, password_hash: str, salt: str) -> bool:
 
 OPENWEBUI_URL = os.getenv("OPENWEBUI_URL")  
 
+
+def require_admin(current_user):
+    if not current_user or current_user.get("role") != "admin":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Chỉ admin mới có quyền tạo hoặc cập nhật tài khoản",
+        )
+
+
+async def get_authoritative_student(student_code: str):
+    if not student_code:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Tài khoản sinh viên bắt buộc phải có mã sinh viên",
+        )
+
+    db = Database()
+    try:
+        student = await db.get_student(student_code)
+    finally:
+        await db.close()
+
+    if not student:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Mã sinh viên không tồn tại trong dữ liệu sinh viên",
+        )
+
+    return student
+
 async def create_webui_user(user: UserCreate):
     """
     Tạo user tương ứng bên Open-WebUI
@@ -63,8 +94,9 @@ async def create_webui_user(user: UserCreate):
         return None
 
 @router.post("/", response_model=BaseResponse[UserResponse])
-async def create_user(user: UserCreate):
-    """Create a new user"""
+async def create_user(user: UserCreate, current_user = Depends(require_auth)):
+    """Create a new user. Admin cấp tài khoản cho sinh viên/cán bộ."""
+    require_admin(current_user)
     
     # Check if username exists
     existing_user = await mongodb.db.users.find_one({"username": user.username})
@@ -86,6 +118,12 @@ async def create_user(user: UserCreate):
     
     # Hash password
     password_hash, salt = hash_password(user.password)
+    role = user.role or "user"
+    student = None
+    if role == "user":
+        student = await get_authoritative_student(user.student_code)
+    elif user.student_code:
+        student = await get_authoritative_student(user.student_code)
     
     # Create new user
     now = datetime.utcnow()
@@ -117,6 +155,18 @@ async def create_user(user: UserCreate):
     
     if user.student_class:
         new_user["student_class"] = user.student_class
+
+    new_user["role"] = role
+    if student:
+        existing_student = await mongodb.db.users.find_one({"student_code": student.student_code})
+        if existing_student:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Mã sinh viên đã được cấp tài khoản"
+            )
+        new_user["student_code"] = student.student_code
+        new_user["student_name"] = student.student_name
+        new_user["student_class"] = student.student_class
     
     try:
         # Insert into database
@@ -315,9 +365,36 @@ async def update_user(
         )
     
     # Chuẩn bị dữ liệu cập nhật
+    target_role = user_update.get("role", existing_user.get("role", "user"))
+    target_student_code = user_update.get("studentCode", existing_user.get("student_code"))
+    authoritative_student = None
+    if target_role == "user":
+        authoritative_student = await get_authoritative_student(target_student_code)
+    elif target_student_code:
+        authoritative_student = await get_authoritative_student(target_student_code)
+
+    if authoritative_student:
+        duplicate_student_user = await mongodb.db.users.find_one(
+            {
+                "student_code": authoritative_student.student_code,
+                "_id": {"$ne": object_id},
+            }
+        )
+        if duplicate_student_user:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Mã sinh viên đã được cấp tài khoản",
+            )
+
     update_data = {}
     
     # Cập nhật các trường cơ bản
+    if "username" in user_update:
+        update_data["username"] = user_update["username"]
+
+    if "email" in user_update:
+        update_data["email"] = user_update["email"]
+
     if "studentCode" in user_update:
         update_data["student_code"] = user_update["studentCode"]
     
@@ -335,6 +412,11 @@ async def update_user(
     
     if "maxTokens" in user_update:
         update_data["max_tokens"] = user_update["maxTokens"]
+
+    if authoritative_student:
+        update_data["student_code"] = authoritative_student.student_code
+        update_data["student_name"] = authoritative_student.student_name
+        update_data["student_class"] = authoritative_student.student_class
     
     # Cập nhật mật khẩu nếu được cung cấp
     if "password" in user_update and user_update["password"]:

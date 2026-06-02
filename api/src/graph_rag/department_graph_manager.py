@@ -464,7 +464,7 @@ class DepartmentGraphManager:
                 if all_results:
                     results = all_results
 
-            return [doc.page_content for doc in results[:k]], decision
+            return results[:k], decision
 
         except Exception as e:
             logger.error(f"❌ Error querying {target_dept}: {e}")
@@ -477,7 +477,7 @@ class DepartmentGraphManager:
                     try:
                         retriever = self.department_retrievers[fallback]
                         results = retriever._get_relevant_documents(query)
-                        return [doc.page_content for doc in results[:k]], decision
+                        return results[:k], decision
                     except Exception as e2:
                         logger.error(f"❌ Fallback '{fallback}' also failed: {e2}")
 

@@ -1,19 +1,40 @@
 import os
+from pathlib import Path
 from typing import List, Optional, Dict, Any
+from urllib.parse import quote, urlsplit, urlunsplit
 import asyncpg
 from dotenv import load_dotenv
 
 from .models import Score, Student, Subject, ScoreWithDetails, ScoreFilter
 
 load_dotenv()
+load_dotenv(Path(__file__).resolve().parents[3] / ".env")
 
 class Database:
     def __init__(self):
         self.connection_pool = None
-        self._dsn = os.getenv("POSTGRES_URI")
+        self._dsn = self._normalize_dsn(os.getenv("POSTGRES_URI") or os.getenv("DATABASE_URL"))
         # self._dsn = os.getenv("POSTGRES_URI_DOCKER")
         if not self._dsn:
             raise ValueError("POSTGRES_URI environment variable is not set")
+
+    def _normalize_dsn(self, dsn: Optional[str]) -> Optional[str]:
+        if not dsn:
+            return dsn
+
+        if dsn.startswith("postgresql+asyncpg://"):
+            dsn = "postgresql://" + dsn.split("://", 1)[1]
+
+        parsed = urlsplit(dsn)
+        if parsed.password and "@" in parsed.password:
+            username = quote(parsed.username or "", safe="")
+            password = quote(parsed.password, safe="")
+            host = parsed.hostname or "localhost"
+            port = f":{parsed.port}" if parsed.port else ""
+            netloc = f"{username}:{password}@{host}{port}"
+            dsn = urlunsplit((parsed.scheme, netloc, parsed.path, parsed.query, parsed.fragment))
+
+        return dsn
 
     async def connect(self):
         """Connect to the PostgreSQL database"""

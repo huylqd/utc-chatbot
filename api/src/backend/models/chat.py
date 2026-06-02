@@ -107,6 +107,7 @@ class MessageResponse(BaseModel):
     is_user: bool
     created_at: datetime
     attachments: Optional[List[AttachmentSchema]] = []
+    sources: Optional[List[dict]] = []
     
     model_config = {
         "populate_by_name": True
@@ -115,6 +116,7 @@ class MessageResponse(BaseModel):
 class QuickMessageResponse(BaseModel):
     content: str
     created_at: datetime
+    sources: Optional[List[dict]] = []
 
     model_config = {
         "populate_by_name": True

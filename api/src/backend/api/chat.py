@@ -1,8 +1,9 @@
 import logging
 import os
+import re
 import sys
 from datetime import datetime
-from typing import List, Dict
+from typing import List, Dict, Optional
 
 from bson import ObjectId
 from fastapi import APIRouter, HTTPException, Query, status, Header, Depends
@@ -14,6 +15,9 @@ sys.path.append(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(
 
 #from ...agent.supervisor_agent import ReActGraph
 from src.agent.supervisor_agent import ReActGraph
+from src.rag.tool import clear_last_rag_sources, get_last_rag_sources
+from src.score.database import Database
+from src.score.models import ScoreFilter
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -39,6 +43,8 @@ from ..services.department_filter import DepartmentFilterService
 from ..services.attachment_rag_service import get_attachment_rag_service
 
 router = APIRouter()
+MAX_MEMORY_TURNS = 5
+MAX_MEMORY_MESSAGES = MAX_MEMORY_TURNS * 2
 
 # Agent already initialized above, no need to recreate
 
@@ -69,6 +75,161 @@ def estimate_token_count(prompt_text: str, response_text: str) -> int:
     overhead = 100
     
     return prompt_tokens + response_tokens + overhead
+
+
+def normalize_message_content(content):
+    """Normalize LangChain/Gemini content variants to plain text."""
+    if isinstance(content, list):
+        if len(content) > 0 and isinstance(content[0], dict) and "text" in content[0]:
+            return "".join([part.get("text", "") for part in content if isinstance(part, dict)])
+        return " ".join([str(part) for part in content])
+    if not isinstance(content, str):
+        return str(content)
+    return content
+
+
+def limited_memory_context(messages: List, max_messages: int = MAX_MEMORY_MESSAGES) -> List:
+    return messages[-max_messages:] if len(messages) > max_messages else messages
+
+
+def score_source() -> List[Dict]:
+    return [{
+        "title": "Cơ sở dữ liệu điểm sinh viên",
+        "department": "Hệ thống đào tạo",
+        "type": "database",
+        "excerpt": "Dữ liệu điểm được truy xuất theo tài khoản đã xác thực.",
+    }]
+
+
+def extract_student_code(content: str, fallback_code: Optional[str] = None) -> Optional[str]:
+    match = re.search(r"\b(?:[A-Z]{2}\d{6}|\d{7,10})\b", content or "", re.IGNORECASE)
+    if match:
+        return match.group(0).upper()
+    return fallback_code.upper() if fallback_code else None
+
+
+def extract_semester(content: str) -> Optional[str]:
+    match = re.search(r"\b(?:ki|k)[1-4][-_]\d{4}[-_]\d{4}\b", content or "", re.IGNORECASE)
+    if not match:
+        return None
+    return match.group(0).lower().replace("_", "-")
+
+
+def is_personal_score_query(content: str) -> bool:
+    text = (content or "").lower()
+    if any(keyword in text for keyword in ["bảng điểm", "bang diem", "tra điểm", "tra diem", "xem điểm", "xem diem"]):
+        return True
+    if "gpa" in text or "kết quả học tập" in text or "ket qua hoc tap" in text:
+        return True
+    personal_words = ["của em", "cua em", "của tôi", "cua toi", "của mình", "cua minh", "sinh viên", "sinh vien"]
+    return "điểm" in text and any(word in text for word in personal_words)
+
+
+def get_user_role(current_user: dict) -> str:
+    return (current_user or {}).get("role", "user")
+
+
+def is_score_admin(current_user: dict) -> bool:
+    return get_user_role(current_user) in {"admin", "staff"}
+
+
+def get_user_student_code(current_user: dict) -> Optional[str]:
+    code = (current_user or {}).get("student_code")
+    return code.upper() if code else None
+
+
+def authorize_score_lookup(
+    requested_student_code: Optional[str],
+    current_user: dict,
+) -> tuple[Optional[str], Optional[str]]:
+    own_student_code = get_user_student_code(current_user)
+
+    if is_score_admin(current_user):
+        if not requested_student_code:
+            return None, "Bạn vui lòng cung cấp mã sinh viên để tra cứu điểm."
+        return requested_student_code.upper(), None
+
+    if not own_student_code:
+        return None, "Tài khoản của bạn chưa được gắn mã sinh viên nên chưa thể tra cứu điểm."
+
+    if not requested_student_code:
+        return own_student_code, None
+
+    requested_student_code = requested_student_code.upper()
+    if requested_student_code != own_student_code:
+        return None, "Bạn chỉ được tra cứu điểm của chính mình."
+
+    return own_student_code, None
+
+
+def format_scores_response(student_code: str, scores) -> str:
+    if not scores:
+        return f"Không tìm thấy điểm cho sinh viên {student_code}."
+
+    student = scores[0].student
+    lines = [
+        f"**Bảng điểm sinh viên {student.student_code} - {student.student_name} ({student.student_class or 'Chưa có lớp'})**",
+        "",
+        f"Tìm thấy {len(scores)} học phần.",
+        "",
+        "| STT | Học phần | Số tín | TK1 | TK2 | Cuối kỳ | Tổng kết | Điểm chữ | Học kỳ |",
+        "|---:|---|---:|---:|---:|---:|---:|---|---|",
+    ]
+
+    total_weighted = 0.0
+    total_credits = 0
+    for index, score in enumerate(scores, start=1):
+        credits = score.subject.subject_credits or 0
+        total = score.score_over_rall or 0
+        total_weighted += total * credits
+        total_credits += credits
+        lines.append(
+            "| {stt} | {subject} | {credits} | {first} | {second} | {final} | {total} | {letter} | {semester} |".format(
+                stt=index,
+                subject=score.subject.subject_name,
+                credits=credits,
+                first=score.score_first if score.score_first is not None else "",
+                second=score.score_second if score.score_second is not None else "",
+                final=score.score_final if score.score_final is not None else "",
+                total=score.score_over_rall if score.score_over_rall is not None else "",
+                letter=score.score_text or "",
+                semester=score.semester or "",
+            )
+        )
+
+    if total_credits:
+        lines.extend(["", f"Điểm trung bình theo tín chỉ: **{round(total_weighted / total_credits, 2)}**."])
+
+    return "\n".join(lines)
+
+
+async def handle_score_query_if_needed(
+    content: str,
+    current_user: dict,
+    student_code: Optional[str] = None,
+) -> Optional[str]:
+    if not is_personal_score_query(content):
+        return None
+
+    requested_student_code = extract_student_code(content, student_code)
+    resolved_student_code, error_message = authorize_score_lookup(requested_student_code, current_user)
+    if error_message:
+        return error_message
+
+    db = Database()
+    try:
+        scores = await db.get_scores(
+            ScoreFilter(
+                student_code=resolved_student_code,
+                semester=extract_semester(content),
+            )
+        )
+        return format_scores_response(resolved_student_code, scores)
+    except Exception as exc:
+        logger.error(f"Score lookup failed for {resolved_student_code}: {exc}", exc_info=True)
+        return f"Không thể tra cứu điểm cho sinh viên {resolved_student_code}: {exc}"
+    finally:
+        await db.close()
 
 
 @router.get("/conversations/all", response_model=BaseResponse[List[ConversationResponse]])
@@ -295,7 +456,8 @@ async def get_messages_of_conversation(
             content = msg["content"],
             is_user = msg["is_user"],
             created_at = msg["created_at"],
-            attachments = msg.get("attachments", [])
+            attachments = msg.get("attachments", []),
+            sources = msg.get("sources", [])
         )
         messages.append(response_msg)
 
@@ -329,6 +491,7 @@ async def query_ai(
     if not user_id:
         logger.error("User ID not found in current_user object")
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="User ID not found")
+    student_code = current_user.get("student_code") or student_code
     
     # Get selected folder from message
     selected_folder = message.department
@@ -358,7 +521,7 @@ async def query_ai(
 
     if student_code:
         logger.info(f"Student code: {student_code}")
-        content = f"My student code is {student_code}" + message.content
+        content = f"My student code is {student_code}. {message.content}"
     else:
         content = message.content
 
@@ -425,7 +588,7 @@ async def query_ai(
     # Create the user message
     new_message = {
         "conversation_id": conv_id,
-        "content": content,
+        "content": message.content,
         "is_user": message.is_user,
         "created_at": now,
         "attachments": attachment_objects  # NEW: Store attachments
@@ -454,21 +617,32 @@ async def query_ai(
         else:
             conversation_history.append(AIMessage(content=msg["content"]))
 
-    # Use the chat_with_memory method to get a response with context
-    logger.info(f"Processing query with memory: {augmented_content[:100]}..., department: {selected_folder}")
-    updated_history = await agent.chat_with_memory(conversation_history[:-1], augmented_content, department=selected_folder)
-    
-    # The last message in the updated history is the AI's response
-    ai_response = updated_history[-1].content
-    
-    # Normalize list to string if the content is returned as a list
-    if isinstance(ai_response, list):
-        if len(ai_response) > 0 and isinstance(ai_response[0], dict) and "text" in ai_response[0]:
-            ai_response = "".join([part.get("text", "") for part in ai_response if isinstance(part, dict)])
-        else:
-            ai_response = " ".join([str(p) for p in ai_response])
-    elif not isinstance(ai_response, str):
-        ai_response = str(ai_response)
+    direct_score_response = None
+    if not message.attachments:
+        direct_score_response = await handle_score_query_if_needed(message.content, current_user, student_code)
+
+    if direct_score_response is not None:
+        ai_response = direct_score_response
+        ai_sources = score_source()
+    else:
+        # Use the chat_with_memory method to get a response with context
+        logger.info(f"Processing query with memory: {augmented_content[:100]}..., department: {selected_folder}")
+        memory_context = limited_memory_context(conversation_history[:-1])
+        clear_last_rag_sources()
+        updated_history = await agent.chat_with_memory(memory_context, augmented_content, department=selected_folder)
+        final_message = updated_history[-1]
+        ai_response = normalize_message_content(final_message.content)
+        ai_sources = getattr(final_message, "additional_kwargs", {}).get("sources") or get_last_rag_sources()
+        if not ai_sources and attachment_objects:
+            ai_sources = [
+                {
+                    "title": os.path.splitext(att.get("filename", "Tài liệu đính kèm"))[0],
+                    "filename": att.get("filename"),
+                    "type": att.get("mime_type", "file"),
+                    "excerpt": "Nguồn từ tài liệu người dùng đã đính kèm trong cuộc trò chuyện.",
+                }
+                for att in attachment_objects
+            ]
         
     logger.info(f"Agent response: {ai_response[:100]}...")
 
@@ -480,7 +654,8 @@ async def query_ai(
         "content": ai_response,
         "is_user": False,
         "created_at": now,
-        "attachments": []  # Bot responses don't have attachments
+        "attachments": [],  # Bot responses don't have attachments
+        "sources": ai_sources
     }
 
     result = await mongodb.db.messages.insert_one(new_ai_message)
@@ -498,7 +673,8 @@ async def query_ai(
         content=created_message["content"],
         is_user=created_message["is_user"],
         created_at=created_message["created_at"],
-        attachments=created_message.get("attachments", [])  # NEW: Include attachments
+        attachments=created_message.get("attachments", []),  # NEW: Include attachments
+        sources=created_message.get("sources", [])
     )
     
     # Tính toán số token đã sử dụng và cập nhật rate limit
@@ -562,6 +738,7 @@ async def department_specific_query(
     if not user_id:
         logger.error("User ID not found in current_user object")
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="User ID not found")
+    student_code = current_user.get("student_code") or student_code
     
     # Rate limit check
     allowed, error_message = await check_rate_limit(user_id, 0, count_as_request=False)
@@ -569,14 +746,6 @@ async def department_specific_query(
         raise HTTPException(status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail=error_message)
     
     try:
-        # Import the agent
-        sys.path.append(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
-        from agent.supervisor_agent import ReActGraph
-        
-        # Initialize agent
-        agent = ReActGraph()
-        agent.create_graph()
-        
         # Add student code if provided
         content = message.content
         if student_code:
@@ -587,12 +756,21 @@ async def department_specific_query(
         logger.info(f"Query: {content}")
         
         # Use agent to process the query with department parameter
-        import asyncio
-        result = await agent.chat_with_memory([], content, department=department)
+        direct_score_response = await handle_score_query_if_needed(message.content, current_user, student_code)
+        if direct_score_response is not None:
+            result = [AIMessage(content=direct_score_response)]
+            sources = score_source()
+        else:
+            clear_last_rag_sources()
+            result = await agent.chat_with_memory([], content, department=department)
+            sources = (
+                getattr(result[-1], "additional_kwargs", {}).get("sources")
+                if result else None
+            ) or get_last_rag_sources()
         
         # Get the final response from agent
         if result and len(result) > 0:
-            response_text = result[-1].content
+            response_text = normalize_message_content(result[-1].content)
         else:
             response_text = "Không thể xử lý câu hỏi của bạn. Vui lòng thử lại."
         
@@ -600,6 +778,7 @@ async def department_specific_query(
         response_data = QuickMessageResponse(
             content=response_text,
             created_at=now,
+            sources=sources,
         )
         
         # Update rate limit
@@ -637,6 +816,7 @@ async def quick_chat(
     if not user_id:
         logger.error("User ID not found in current_user object")
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="User ID not found")
+    student_code = current_user.get("student_code") or student_code
     
     # Get selected folder from message
     selected_folder = message.department
@@ -671,14 +851,19 @@ async def quick_chat(
 
     if student_code:
         logger.info(f"Student code: {student_code}")
-        content = f"My student code is {student_code}" + message.content
+        content = f"My student code is {student_code}. {message.content}"
     else:
         content = message.content
 
-    response = await agent.chat_with_memory([], content)
-    
-    # The last message in the response is the AI's answer
-    ai_response = response[-1].content
+    direct_score_response = await handle_score_query_if_needed(message.content, current_user, student_code)
+    if direct_score_response is not None:
+        ai_response = direct_score_response
+        sources = score_source()
+    else:
+        clear_last_rag_sources()
+        response = await agent.chat_with_memory([], content)
+        ai_response = normalize_message_content(response[-1].content)
+        sources = getattr(response[-1], "additional_kwargs", {}).get("sources") or get_last_rag_sources()
     logger.info(f"Agent quick response: {ai_response}")
     
     now = datetime.utcnow()
@@ -686,6 +871,7 @@ async def quick_chat(
     response_data = QuickMessageResponse(
         content=ai_response,
         created_at=now,
+        sources=sources,
     )
     
     # Tính toán số token đã sử dụng và cập nhật rate limit
